@@ -1,52 +1,235 @@
-# React + Vite
+# ReelMatch
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Find your next movie night match.**
 
-Currently, two official plugins are available:
+ReelMatch is a real-time movie discovery and group voting application. Create a room, invite friends, vote on movies, and find a movie everyone wants to watch.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Live Demo
 
-## React Compiler
+[Launch ReelMatch](https://reelmatch-9vgo.onrender.com)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the ESLint configuration
+- **Movie Discovery** — Browse popular movies using the TMDB API.
+- **Search & Genre Filters** — Find movies by title or genre.
+- **Movie Rooms** — Create or join a room using a unique code.
+- **QR Invitations** — Invite friends by scanning a QR code.
+- **Real-Time Voting** — Like or pass movies with live updates through Socket.IO.
+- **Group Matching** — Voting ends when everyone likes the same movie.
+- **Movie Preferences** — Filter room suggestions by mood and original language.
+- **Streaming Availability** — Check where to stream, rent, or purchase a matched movie.
+- **Country Detection** — Automatically suggest a country for streaming availability.
+- **Movie Details** — View synopsis, genres, runtime, and trailer links.
+- **Watchlist** — Save movies locally for later.
+- **Reconnect Support** — Restore room sessions and votes after a temporary disconnection.
+- **Play Again** — Start another voting round in the same room.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Screenshots
 
-## Room rounds and storage
+### Home Page
+![ReelMatch Home Page](docs/screenshots/01-home.png)
 
-Players enter a name when creating or joining a room. The lobby shows connected
-players and the host starts voting. A unanimous Like ends the round immediately.
-If everyone votes on every movie without a match, the room shows a no-match
-result. The host can start another round in the same room. Movie details are
-available from discovery, voting and match results.
+### Movie Discovery
+![Movie Discovery](docs/screenshots/02-discovery.png)
 
-A player can refresh the same browser tab or reconnect within two minutes to
-restore their room and votes. Explicitly leaving removes the player immediately.
-After the reconnect window, disconnected players are removed and the host role
-passes to the next remaining player if needed. Rooms expire after 24 hours of
-inactivity.
+### Create a Room
+![Room Preferences](docs/screenshots/03-create-room.png)
 
-### Room persistence
+### Room Lobby
+![Room Lobby](docs/screenshots/04-lobby.png)
 
-By default the server saves room state to `server/data/rooms.json`. Set
-`ROOM_DATA_FILE` to use a different file. This works across local server
-restarts when the filesystem is retained.
+### Live Voting
+![Movie Voting](docs/screenshots/05-voting.png)
 
-For Render, set `ROOM_DATABASE_URL` to a PostgreSQL connection string in the
-service's environment variables. The server creates the
-`reelmatch_room_state` table on startup. Use the connection string and TLS
-settings supplied by your database provider. Keep the connection string out of
-Git. The current room service supports one server instance.
+### Match Results
+![Match Results and Streaming](docs/screenshots/06-match-results.png)
 
-Render's free web services have an ephemeral filesystem. Without a database,
-room files can be lost on restart, redeploy or spin-down. Render persistent
-disks require a paid service. See https://render.com/docs/free.
+### Movie Details
+![Movie Details](docs/screenshots/07-movie-details.png)
 
-### Tests
+### Watchlist
+![Movie Watchlist](docs/screenshots/08-watchlist.png)
 
-Run `npm test` after installing both dependency sets with `npm ci` and
-`npm ci --prefix server`. The room-flow test uses a local temporary file and
-mock movie data, so it does not require a TMDB token or database.
+## Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| React | Frontend interface |
+| JavaScript & JSX | Application logic and components |
+| Vite | Development server and production builds |
+| CSS | Responsive styling |
+| Node.js | Backend runtime |
+| Express.js | HTTP server and API routes |
+| Socket.IO | Real-time room communication |
+| TMDB API | Movie information and streaming availability |
+| QRCode React | Room invitation QR codes |
+| localStorage | Device-local watchlist |
+| sessionStorage | Room session restoration |
+| IPWhois | Approximate country detection |
+| Render | Hosting and deployment |
+| ESLint | Code linting |
+| Git & GitHub | Version control |
+
+## How It Works
+
+1. Create a movie room and enter your name.
+2. Share the room code or QR invitation with friends.
+3. Friends join the lobby.
+4. The host starts voting.
+5. Everyone likes or passes movies.
+6. When everyone likes the same movie, the results page opens.
+7. Check streaming availability or start another round.
+
+If everyone finishes voting without a match, the host can start a new round.
+
+## Project Structure
+
+```text
+movie-night-matcher/
+├── public/
+├── shared/
+│   └── room-options.json
+├── server/
+│   ├── index.js
+│   ├── package.json
+│   └── test/
+├── src/
+│   ├── components/
+│   │   ├── MovieDetails.jsx
+│   │   ├── RoomLobby.jsx
+│   │   ├── RoomManager.jsx
+│   │   ├── RoomVoting.jsx
+│   │   ├── RoomResults.jsx
+│   │   ├── RoomInvite.jsx
+│   │   ├── MatchStreaming.jsx
+│   │   └── WatchlistPage.jsx
+│   ├── services/
+│   │   ├── tmdb.js
+│   │   ├── socket.js
+│   │   ├── country.js
+│   │   ├── roomSession.js
+│   │   └── watchlist.js
+│   ├── App.jsx
+│   ├── App.css
+│   ├── index.css
+│   └── main.jsx
+├── docs/
+│   └── screenshots/
+├── package.json
+├── vite.config.js
+└── README.md
+```
+
+## Run Locally
+
+### Prerequisites
+
+- Node.js 22
+- npm
+- A TMDB API Read Access Token
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/shreeya-sri/movie-night-matcher.git
+cd movie-night-matcher
+```
+
+### 2. Install dependencies
+
+```bash
+npm ci
+npm ci --prefix server
+```
+
+### 3. Start the backend
+
+In PowerShell, set your TMDB token for the current terminal:
+
+```powershell
+$env:TMDB_TOKEN="YOUR_TMDB_READ_ACCESS_TOKEN"
+node server/index.js
+```
+
+The backend runs on port 3001 by default.
+
+### 4. Start the frontend
+
+Open a second terminal in the project folder.
+
+```bash
+npm run dev
+```
+
+Open the URL shown in the terminal, usually:
+
+http://localhost:5173
+
+## Testing
+
+Run automated room-flow tests:
+
+```bash
+npm test
+```
+
+Run ESLint:
+
+```bash
+npm run lint
+```
+
+Build the production frontend:
+
+```bash
+npm run build
+```
+
+## Deployment
+
+ReelMatch is hosted on Render as a Node.js web service.
+
+### Build Command
+
+```bash
+npm ci && npm ci --prefix server && npm run build
+```
+
+### Start Command
+
+```bash
+node server/index.js
+```
+
+### Environment Variables
+
+| Variable | Purpose |
+|---|---|
+| `TMDB_TOKEN` | TMDB API Read Access Token |
+| `NODE_VERSION` | Node.js version |
+
+An optional `ROOM_DATABASE_URL` can be configured for PostgreSQL persistence.
+
+Without a persistent database or disk, active rooms may reset when the hosting service restarts.
+
+## Future Improvements
+
+- Account-based watchlists across devices
+- More personalized movie recommendations
+- Additional movie discovery filters
+
+## Credits
+
+- [TMDB](https://www.themoviedb.org/) — Movie data and images
+- [JustWatch](https://www.justwatch.com/) — Streaming availability data
+- [React](https://react.dev/)
+- [Socket.IO](https://socket.io/)
+- [Render](https://render.com/)
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Author
+
+**Shreeya**
+
+[GitHub](https://github.com/shreeya-sri)
