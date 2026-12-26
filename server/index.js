@@ -1,3 +1,4 @@
+const path = require("path");
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -91,7 +92,7 @@ io.on("connection", (socket) => {
     leaveCurrentRoom(socket);
   });
 });
-
+app.use(express.static(path.join(__dirname, "../dist")));
 const PORT = process.env.PORT || 3001;
 
 server.listen(PORT, () => {
