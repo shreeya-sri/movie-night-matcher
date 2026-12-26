@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { socket } from "../services/socket";
+import RoomVoting from "./RoomVoting";
 
 function RoomManager() {
   const [mode, setMode] = useState("menu");
@@ -51,11 +52,11 @@ function RoomManager() {
     setLoading(true);
     setMessage("");
 
-    socket.timeout(5000).emit("room:create", (err, response) => {
+    socket.timeout(15000).emit("room:create", (err, response) => {
       setLoading(false);
 
       if (err || !response?.success) {
-        setMessage("Could not create room.");
+        setMessage(response?.error || "Could not create room.");
         return;
       }
 
@@ -104,7 +105,7 @@ function RoomManager() {
   }
 
   return (
-    <main className="room-page">
+    <main className={room ? "room-page room-active" : "room-page"}>
       <a href="#home" className="back-link">
         ← Back to Home
       </a>
@@ -238,6 +239,7 @@ function RoomManager() {
           Back to Home
         </a>
       </div>
+      {room && <RoomVoting room={room} />}
     </main>
   );
 }
