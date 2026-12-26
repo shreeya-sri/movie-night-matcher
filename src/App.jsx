@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getMovies, getGenres } from "./services/tmdb";
+import RoomManager from "./components/RoomManager";
 import "./App.css";
 
 function App() {
@@ -7,6 +8,7 @@ function App() {
   const [genres, setGenres] = useState([]);
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("");
+  const [featured, setFeatured] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -17,7 +19,7 @@ function App() {
       .then(setGenres)
       .catch((err) => {
         if (err.name !== "AbortError") {
-          setError("Could not load genres.");
+          console.error("Could not load genres.");
         }
       });
 
@@ -32,8 +34,21 @@ function App() {
       setError("");
 
       try {
-        const results = await getMovies(query, genre, controller.signal);
+        const results = await getMovies(
+          query,
+          genre,
+          controller.signal
+        );
+
+        if (controller.signal.aborted) return;
+
         setMovies(results);
+
+        if (!query && !genre) {
+          setFeatured((current) =>
+            current || results.find((movie) => movie.backdrop_path) || null
+          );
+        }
       } catch (err) {
         if (err.name !== "AbortError") {
           setError(err.message);
@@ -51,70 +66,164 @@ function App() {
     };
   }, [query, genre]);
 
+  const heroBackground = featured?.backdrop_path
+    ? {
+        backgroundImage: `
+          linear-gradient(
+            90deg,
+            rgba(8, 10, 20, 0.96) 0%,
+            rgba(12, 14, 30, 0.78) 45%,
+            rgba(12, 14, 30, 0.35) 100%
+          ),
+          url(https://image.tmdb.org/t/p/w1280${featured.backdrop_path})
+        `,
+      }
+    : undefined;
+
   return (
-    <main className="app">
-      <header className="header">
-        <h1>🍿 Movie Night Matcher</h1>
-        <p>Find your next movie night pick.</p>
+    <div className="app">
+      <header className="site-header">
+        <a className="brand" href="#home">
+          ReelMatch
+        </a>
+
+        <nav className="nav-links" aria-label="Main navigation">
+          <a href="#explore">Explore</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#rooms" className="nav-button">
+            Movie Rooms
+          </a>
+        </nav>
       </header>
 
-      <div className="filters">
-        <input
-          type="search"
-          placeholder="Search movies..."
-          aria-label="Search movies"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-
-        <select
-          aria-label="Filter by genre"
-          value={genre}
-          onChange={(event) => setGenre(event.target.value)}
+      <main>
+        <section
+          id="home"
+          className="hero"
+          style={heroBackground}
         >
-          <option value="">All genres</option>
-          {genres.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </div>
+          <div className="hero-content">
+            <span className="eyebrow">THE GROUP MOVIE EXPERIENCE</span>
 
-      <h2>{query ? "Search Results" : "Explore Movies"}</h2>
+            <h1>Find your next movie night.</h1>
 
-      {loading && <p>Loading movies...</p>}
-      {error && <p>{error}</p>}
+            <p>
+              Create a room, invite your friends, and discover
+              the movies everyone wants to watch.
+            </p>
 
-      {!loading && !error && movies.length === 0 && (
-        <p>No movies found.</p>
-      )}
+            <div className="hero-actions">
+              <a className="primary-button" href="#rooms">
+                Create a Room
+              </a>
 
-      {!loading && !error && (
-        <section className="movie-grid">
-          {movies.map((movie) => (
-            <article className="movie-card" key={movie.id}>
-              {movie.poster_path && (
-                <img
-                  src={`https://image.tmdb.org/t/p/w300${movie.poster_path}`}
-                  alt={`${movie.title} poster`}
-                />
-              )}
-
-              <div className="movie-info">
-                <h3>{movie.title}</h3>
-                <p>⭐ {movie.vote_average.toFixed(1)}</p>
-                <p>{movie.release_date?.slice(0, 4) || "Unknown year"}</p>
-              </div>
-            </article>
-          ))}
+              <a className="secondary-button" href="#rooms">
+                Join a Room
+              </a>
+            </div>
+          </div>
         </section>
-      )}
+
+        <section id="rooms" className="rooms-section">
+          <RoomManager />
+        </section>
+
+        <section id="how-it-works" className="how-section">
+          <h2>How It Works</h2>
+
+          <div className="steps-grid">
+            <article className="step-card">
+              <span className="step-number">01</span>
+              <h3>Create a Room</h3>
+              <p>Start a movie night room for your group.</p>
+            </article>
+
+            <article className="step-card">
+              <span className="step-number">02</span>
+              <h3>Invite Friends</h3>
+              <p>Share your room code with friends.</p>
+            </article>
+
+            <article className="step-card">
+              <span className="step-number">03</span>
+              <h3>Find a Match</h3>
+              <p>Vote on movies and find a pick everyone likes.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="explore" className="explore-section">
+          <div className="section-heading">
+            <span className="eyebrow">MOVIE DISCOVERY</span>
+            <h2>{query.trim() ? "Search Results" : "Explore Movies"}</h2>
+          </div>
+
+          <div className="filters">
+            <input
+              type="search"
+              placeholder="Search movies..."
+              aria-label="Search movies"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+
+            <select
+              aria-label="Filter by genre"
+              value={genre}
+              onChange={(event) => setGenre(event.target.value)}
+            >
+              <option value="">All genres</option>
+              {genres.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {loading && <p role="status">Loading movies...</p>}
+          {error && <p role="alert">{error}</p>}
+
+          {!loading && !error && movies.length === 0 && (
+            <p>No movies found. Try another search.</p>
+          )}
+
+          {!loading && !error && (
+            <div className="movie-grid">
+              {movies.map((movie) => (
+                <article className="movie-card" key={movie.id}>
+                  {movie.poster_path ? (
+                    <img
+                      src={`https://image.tmdb.org/t/p/w300${movie.poster_path}`}
+                      alt={`${movie.title} poster`}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="poster-placeholder">
+                      No poster available
+                    </div>
+                  )}
+
+                  <div className="movie-info">
+                    <h3>{movie.title}</h3>
+                    <p>★ {movie.vote_average.toFixed(1)}</p>
+                    <p>{movie.release_date?.slice(0, 4) || "Unknown year"}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
 
       <footer>
-        This product uses the TMDB API but is not endorsed or certified by TMDB.
+        <p>ReelMatch · Movie Night Matcher</p>
+        <p>
+          This product uses the TMDB API but is not endorsed or
+          certified by TMDB.
+        </p>
       </footer>
-    </main>
+    </div>
   );
 }
 
