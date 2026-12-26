@@ -92,6 +92,37 @@ io.on("connection", (socket) => {
     leaveCurrentRoom(socket);
   });
 });
+app.use("/api/tmdb", async (req, res) => {
+  const routes = [
+    "/movie/popular",
+    "/search/movie",
+    "/discover/movie",
+    "/genre/movie/list",
+  ];
+
+  if (!routes.includes(req.path)) {
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  try {
+    const url = new URL(
+      `https://api.themoviedb.org/3${req.path}`
+    );
+
+    url.search = new URLSearchParams(req.query).toString();
+
+    const response = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${process.env.TMDB_TOKEN}`,
+        accept: "application/json",
+      },
+    });
+
+    return res.status(response.status).json(await response.json());
+  } catch {
+    return res.status(502).json({ error: "TMDB unavailable" });
+  }
+});
 app.use(express.static(path.join(__dirname, "../dist")));
 const PORT = process.env.PORT || 3001;
 

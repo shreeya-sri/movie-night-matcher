@@ -1,12 +1,5 @@
-const TOKEN = import.meta.env.VITE_TMDB_TOKEN;
-const BASE_URL = "https://api.themoviedb.org/3";
-
 async function fetchTMDB(path, signal) {
-  const response = await fetch(`${BASE_URL}${path}`, {
-    headers: {
-      Authorization: `Bearer ${TOKEN}`,
-      accept: "application/json",
-    },
+  const response = await fetch(`/api/tmdb${path}`, {
     signal,
   });
 
@@ -18,7 +11,9 @@ async function fetchTMDB(path, signal) {
 }
 
 export async function getMovies(query = "", genre = "", signal) {
-  const params = new URLSearchParams({ language: "en-US" });
+  const params = new URLSearchParams({
+    language: "en-US",
+  });
 
   let path;
 
@@ -32,7 +27,10 @@ export async function getMovies(query = "", genre = "", signal) {
     path = "/movie/popular";
   }
 
-  const data = await fetchTMDB(`${path}?${params}`, signal);
+  const data = await fetchTMDB(
+    `${path}?${params}`,
+    signal
+  );
 
   if (query.trim() && genre) {
     return data.results.filter((movie) =>
@@ -44,6 +42,10 @@ export async function getMovies(query = "", genre = "", signal) {
 }
 
 export async function getGenres(signal) {
-  const data = await fetchTMDB("/genre/movie/list", signal);
+  const data = await fetchTMDB(
+    "/genre/movie/list",
+    signal
+  );
+
   return data.genres;
 }
