@@ -528,3 +528,10 @@ footer {
 .invite-actions button { width: auto; flex: 1 1 170px; }
 .invite-link-label { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; text-align: left; color: #ddd; }
 .invite-link-label input { min-width: 0; padding: 10px; background: #222; color: white; border: 1px solid #555; border-radius: 8px; }
+
+/* Separate lobby and voting pages */
+.lobby-content { width: min(100%, 520px); margin: 36px auto 0; }
+.lobby-content h1, .voting-header h1 { margin: 12px 0; font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.045em; }
+.lobby-waiting { padding: 14px; border: 1px solid #393939; border-radius: 8px; color: #ccc; background: #1b1b1b; }
+.lobby-leave { width: auto; min-height: 42px; margin-top: 16px; }
+.voting-header { max-width: 720px; margin: 24px auto; }

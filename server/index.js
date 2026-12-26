@@ -65,6 +65,8 @@ function broadcastRoom(code) {
       code,
       memberCount: room.members.size,
       preferences: room.preferences,
+      phase: room.phase,
+      isHost: memberId === room.hostId,
       movies: room.movies,
       myVotes: Object.fromEntries(room.votes.get(memberId) || []),
       voteCounts,
@@ -85,6 +87,7 @@ function leaveCurrentRoom(socket) {
   if (room) {
     room.members.delete(socket.id);
     room.votes.delete(socket.id);
+    if (room.hostId === socket.id) room.hostId = room.members.values().next().value;
 
     if (room.members.size === 0) {
       rooms.delete(code);
@@ -119,6 +122,8 @@ io.on("connection", (socket) => {
 
     rooms.set(code, {
       members: new Set([socket.id]),
+      hostId: socket.id,
+      phase: "lobby",
       preferences,
       movies,
       votes: new Map(),
@@ -145,6 +150,11 @@ io.on("connection", (socket) => {
       return;
     }
 
+    if (room.phase !== "lobby") {
+      callback({ success: false, error: "Voting has already started for this room." });
+      return;
+    }
+
     leaveCurrentRoom(socket);
     rooms.set(code, room);
     room.members.add(socket.id);
@@ -156,12 +166,24 @@ io.on("connection", (socket) => {
     broadcastRoom(code);
   });
 
+  socket.on("room:start", (callback) => {
+    const code = socket.data.roomCode;
+    const room = rooms.get(code);
+    if (!room || room.hostId !== socket.id || room.phase !== "lobby") {
+      callback({ success: false, error: "Only the host can start a waiting room." });
+      return;
+    }
+    room.phase = "voting";
+    callback({ success: true });
+    broadcastRoom(code);
+  });
+
   socket.on("vote:cast", (input, callback) => {
     const code = socket.data.roomCode;
     const room = rooms.get(code);
     const movieId = String(input?.movieId);
     const vote = input?.vote;
-    if (!room || !room.members.has(socket.id) || !["like", "pass"].includes(vote)
+    if (!room || room.phase !== "voting" || !room.members.has(socket.id) || !["like", "pass"].includes(vote)
       || !room.movies.some((movie) => String(movie.id) === movieId)) {
       callback({ success: false, error: "Could not save vote." });
       return;

@@ -3,6 +3,10 @@ import { getMovies, getGenres } from "./services/tmdb";
 import RoomManager from "./components/RoomManager";
 import "./App.css";
 
+function isRoomPage() {
+  return window.location.hash === "#rooms" || window.location.hash.startsWith("#rooms/");
+}
+
 function App() {
   const [movies, setMovies] = useState([]);
   const [genres, setGenres] = useState([]);
@@ -13,17 +17,17 @@ function App() {
   const [error, setError] = useState("");
 
   const [page, setPage] = useState(
-    window.location.hash === "#rooms" ? "rooms" : "home"
+    isRoomPage() ? "rooms" : "home"
   );
 
   // Switch between the homepage and room screen
   useEffect(() => {
     function handleHashChange() {
       setPage(
-        window.location.hash === "#rooms" ? "rooms" : "home"
+        isRoomPage() ? "rooms" : "home"
       );
 
-      if (window.location.hash === "#rooms" ||
+      if (isRoomPage() ||
           window.location.hash === "#home") {
         window.scrollTo(0, 0);
       }
