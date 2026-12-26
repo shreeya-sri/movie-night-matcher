@@ -1,81 +1,244 @@
-import { useEffect, useRef, useState } from "react";
-import { signInAnonymously } from "firebase/auth";
-import { auth } from "../services/firebase";
-import {
-  createRoom,
-  joinRoom,
-  watchRoom,
-} from "../services/rooms";
-import RoomPanel from "./RoomPanel";
+import { useEffect, useState } from "react";
+import { socket } from "../services/socket";
 
 function RoomManager() {
-  const [activeRoom, setActiveRoom] = useState("");
+  const [mode, setMode] = useState("menu");
+  const [code, setCode] = useState("");
   const [room, setRoom] = useState(null);
   const [message, setMessage] = useState("");
-  const busy = useRef(false);
+  const [connected, setConnected] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!activeRoom) return;
-
-    const unsubscribe = watchRoom(
-      activeRoom,
-      setRoom,
-      () => setMessage("Could not listen to room updates.")
-    );
-
-    return unsubscribe;
-  }, [activeRoom]);
-
-  async function handleRoomAction(code) {
-    if (busy.current) return;
-    busy.current = true;
-    setMessage("Loading...");
-
-    try {
-      await auth.authStateReady();
-
-      const user =
-        auth.currentUser || (await signInAnonymously(auth)).user;
-
-      const roomCode = code
-        ? await joinRoom(code, user.uid)
-        : await createRoom(user.uid);
-
-      setActiveRoom(roomCode);
+    function handleConnect() {
+      setConnected(true);
       setMessage("");
-    } catch (error) {
-      setMessage(`Could not open room: ${error.message}`);
-    } finally {
-      busy.current = false;
     }
+
+    function handleDisconnect() {
+      setConnected(false);
+      setRoom(null);
+      setMode("menu");
+      setLoading(false);
+      setMessage("Disconnected from the room server.");
+    }
+
+    function handleUpdate(data) {
+      setRoom(data);
+    }
+
+    function handleError() {
+      setMessage("Cannot connect to the room server.");
+    }
+
+    socket.on("connect", handleConnect);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("room:update", handleUpdate);
+    socket.on("connect_error", handleError);
+
+    socket.connect();
+
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("room:update", handleUpdate);
+      socket.off("connect_error", handleError);
+      socket.disconnect();
+    };
+  }, []);
+
+  function handleCreate() {
+    setLoading(true);
+    setMessage("");
+
+    socket.timeout(5000).emit("room:create", (err, response) => {
+      setLoading(false);
+
+      if (err || !response?.success) {
+        setMessage("Could not create room.");
+        return;
+      }
+
+      setRoom({
+        code: response.code,
+        memberCount: 1,
+      });
+    });
+  }
+
+  function handleJoin(event) {
+    event.preventDefault();
+
+    const roomCode = code.trim().toUpperCase();
+
+    if (!roomCode) return;
+
+    setLoading(true);
+    setMessage("");
+
+    socket.timeout(5000).emit(
+      "room:join",
+      roomCode,
+      (err, response) => {
+        setLoading(false);
+
+        if (err || !response?.success) {
+          setMessage(response?.error || "Could not join room.");
+          return;
+        }
+
+        setRoom({
+          code: response.code,
+          memberCount: 1,
+        });
+      }
+    );
   }
 
   function leaveRoom() {
-    setActiveRoom("");
+    socket.emit("room:leave");
     setRoom(null);
+    setMode("menu");
+    setCode("");
     setMessage("");
   }
 
-  if (activeRoom) {
-    return (
-      <section className="room-panel">
-        <h2>Movie Night Room</h2>
-        <p>Room code: {activeRoom}</p>
-        <p>Members: {room?.members.length ?? "Loading..."}</p>
-        <button onClick={leaveRoom}>Leave Screen</button>
-        <p role="status">{message}</p>
-      </section>
-    );
-  }
-
   return (
-    <>
-      <RoomPanel
-        onCreate={() => handleRoomAction()}
-        onJoin={handleRoomAction}
-      />
-      <p role="status">{message}</p>
-    </>
+    <main className="room-page">
+      <a href="#home" className="back-link">
+        ← Back to Home
+      </a>
+
+      <div className="room-content">
+        <div className="room-art" aria-hidden="true">
+          <svg viewBox="0 0 160 160">
+            <circle
+              cx="80"
+              cy="80"
+              r="65"
+              fill="#252525"
+              stroke="#e50914"
+              strokeWidth="3"
+            />
+
+            <g fill="#101010" stroke="#777" strokeWidth="2">
+              <circle cx="80" cy="38" r="17" />
+              <circle cx="120" cy="65" r="17" />
+              <circle cx="105" cy="112" r="17" />
+              <circle cx="55" cy="112" r="17" />
+              <circle cx="40" cy="65" r="17" />
+            </g>
+
+            <circle cx="80" cy="80" r="8" fill="#e50914" />
+          </svg>
+        </div>
+
+        {room ? (
+          <>
+            <h1>Movie Night Room</h1>
+
+            <p className="room-description">
+              Share this code with your friends.
+            </p>
+
+            <div className="room-code-display">
+              {room.code}
+            </div>
+
+            <p className="room-description">
+              Members connected: {room.memberCount}
+            </p>
+
+            <button
+              className="room-secondary"
+              onClick={leaveRoom}
+            >
+              Leave Room
+            </button>
+          </>
+        ) : (
+          <>
+            <h1>Join or Create Room</h1>
+
+            <p className="room-description">
+              Start your next movie night with friends.
+            </p>
+
+            <div className="room-actions">
+              {mode === "menu" ? (
+                <>
+                  <button
+                    className="room-primary"
+                    onClick={handleCreate}
+                    disabled={!connected || loading}
+                  >
+                    {loading ? "Creating..." : "Create New Room"}
+                  </button>
+
+                  <button
+                    className="room-secondary"
+                    onClick={() => {
+                      setMode("join");
+                      setMessage("");
+                    }}
+                  >
+                    Join Existing Room
+                  </button>
+                </>
+              ) : (
+                <form onSubmit={handleJoin}>
+                  <input
+                    className="room-code-input"
+                    placeholder="Enter room code"
+                    aria-label="Room code"
+                    value={code}
+                    onChange={(event) =>
+                      setCode(event.target.value.toUpperCase())
+                    }
+                    required
+                  />
+
+                  <button
+                    className="room-primary"
+                    type="submit"
+                    disabled={!connected || loading}
+                  >
+                    {loading ? "Joining..." : "Join Room"}
+                  </button>
+
+                  <button
+                    className="room-secondary"
+                    type="button"
+                    onClick={() => {
+                      setMode("menu");
+                      setMessage("");
+                    }}
+                  >
+                    Back
+                  </button>
+                </form>
+              )}
+            </div>
+          </>
+        )}
+
+        {!connected && (
+          <p className="room-description">
+            Connecting to room server...
+          </p>
+        )}
+
+        {message && (
+          <p className="room-message" role="status">
+            {message}
+          </p>
+        )}
+
+        <a href="#home" className="bottom-back-link">
+          Back to Home
+        </a>
+      </div>
+    </main>
   );
 }
 

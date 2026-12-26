@@ -12,11 +12,40 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [page, setPage] = useState(
+    window.location.hash === "#rooms" ? "rooms" : "home"
+  );
+
+  // Switch between the homepage and room screen
+  useEffect(() => {
+    function handleHashChange() {
+      setPage(
+        window.location.hash === "#rooms" ? "rooms" : "home"
+      );
+
+      if (window.location.hash === "#rooms" ||
+          window.location.hash === "#home") {
+        window.scrollTo(0, 0);
+      }
+    }
+
+    window.addEventListener("hashchange", handleHashChange);
+
+    return () => {
+      window.removeEventListener("hashchange", handleHashChange);
+    };
+  }, []);
+
+  // Load movie genres
   useEffect(() => {
     const controller = new AbortController();
 
     getGenres(controller.signal)
-      .then(setGenres)
+      .then((results) => {
+        if (!controller.signal.aborted) {
+          setGenres(results);
+        }
+      })
       .catch((err) => {
         if (err.name !== "AbortError") {
           console.error("Could not load genres.");
@@ -26,6 +55,7 @@ function App() {
     return () => controller.abort();
   }, []);
 
+  // Load and search movies
   useEffect(() => {
     const controller = new AbortController();
 
@@ -46,7 +76,9 @@ function App() {
 
         if (!query && !genre) {
           setFeatured((current) =>
-            current || results.find((movie) => movie.backdrop_path) || null
+            current ||
+            results.find((movie) => movie.backdrop_path) ||
+            null
           );
         }
       } catch (err) {
@@ -67,18 +99,27 @@ function App() {
   }, [query, genre]);
 
   const heroBackground = featured?.backdrop_path
-    ? {
-        backgroundImage: `
-          linear-gradient(
-            90deg,
-            rgba(8, 10, 20, 0.96) 0%,
-            rgba(12, 14, 30, 0.78) 45%,
-            rgba(12, 14, 30, 0.35) 100%
-          ),
-          url(https://image.tmdb.org/t/p/w1280${featured.backdrop_path})
-        `,
-      }
-    : undefined;
+  ? {
+      backgroundImage: `
+        linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0.88),
+          rgba(0, 0, 0, 0.65),
+          rgba(0, 0, 0, 0.88)
+        ),
+        url(https://image.tmdb.org/t/p/w1280${featured.backdrop_path})
+      `,
+    }
+  : undefined;
+
+  // Dedicated room screen
+  if (page === "rooms") {
+    return (
+      <div className="app">
+        <RoomManager />
+      </div>
+    );
+  }
 
   return (
     <div className="app">
@@ -97,15 +138,20 @@ function App() {
       </header>
 
       <main>
+        {/* Cinematic hero */}
         <section
           id="home"
           className="hero"
           style={heroBackground}
         >
           <div className="hero-content">
-            <span className="eyebrow">THE GROUP MOVIE EXPERIENCE</span>
+            <span className="eyebrow">
+              THE GROUP MOVIE EXPERIENCE
+            </span>
 
-            <h1>Find your next movie night.</h1>
+            <h1>
+              Find your next <span className="hero-accent">movie night.</span>
+            </h1>
 
             <p>
               Create a room, invite your friends, and discover
@@ -124,10 +170,7 @@ function App() {
           </div>
         </section>
 
-        <section id="rooms" className="rooms-section">
-          <RoomManager />
-        </section>
-
+        {/* How it works */}
         <section id="how-it-works" className="how-section">
           <h2>How It Works</h2>
 
@@ -152,10 +195,14 @@ function App() {
           </div>
         </section>
 
+        {/* Movie discovery */}
         <section id="explore" className="explore-section">
           <div className="section-heading">
             <span className="eyebrow">MOVIE DISCOVERY</span>
-            <h2>{query.trim() ? "Search Results" : "Explore Movies"}</h2>
+
+            <h2>
+              {query.trim() ? "Search Results" : "Explore Movies"}
+            </h2>
           </div>
 
           <div className="filters">
@@ -173,6 +220,7 @@ function App() {
               onChange={(event) => setGenre(event.target.value)}
             >
               <option value="">All genres</option>
+
               {genres.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -182,6 +230,7 @@ function App() {
           </div>
 
           {loading && <p role="status">Loading movies...</p>}
+
           {error && <p role="alert">{error}</p>}
 
           {!loading && !error && movies.length === 0 && (
@@ -206,8 +255,13 @@ function App() {
 
                   <div className="movie-info">
                     <h3>{movie.title}</h3>
+
                     <p>★ {movie.vote_average.toFixed(1)}</p>
-                    <p>{movie.release_date?.slice(0, 4) || "Unknown year"}</p>
+
+                    <p>
+                      {movie.release_date?.slice(0, 4) ||
+                        "Unknown year"}
+                    </p>
                   </div>
                 </article>
               ))}
@@ -218,6 +272,7 @@ function App() {
 
       <footer>
         <p>ReelMatch · Movie Night Matcher</p>
+
         <p>
           This product uses the TMDB API but is not endorsed or
           certified by TMDB.
