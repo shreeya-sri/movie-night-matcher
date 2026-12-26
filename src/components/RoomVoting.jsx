@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { socket } from "../services/socket";
-import MatchStreaming from "./MatchStreaming";
 
 function RoomVoting({ room }) {
   const [busy, setBusy] = useState(false);
@@ -8,7 +7,6 @@ function RoomVoting({ room }) {
   const movies = room.movies || [];
   const myVotes = room.myVotes || {};
   const movie = movies.find((item) => !myVotes[item.id]);
-  const matches = movies.filter((item) => (room.matches || []).includes(item.id));
   const counts = movie ? room.voteCounts?.[movie.id] : null;
 
   function castVote(vote) {
@@ -30,12 +28,6 @@ function RoomVoting({ room }) {
       <p className="vote-progress" role="status">
         Your votes: {Object.keys(myVotes).length} / {movies.length}
       </p>
-      {matches.length > 0 && (
-        <div className="match-banner" role="status">
-          <strong>Group match!</strong> {matches.map((item) => item.title).join(", ")}
-        </div>
-      )}
-      {matches.length > 0 && <MatchStreaming movies={matches} />}
       {movie ? (
         <article className="vote-card" key={movie.id}>
           {movie.poster_path ? (

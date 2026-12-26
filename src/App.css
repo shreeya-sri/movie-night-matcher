@@ -535,3 +535,10 @@ footer {
 .lobby-waiting { padding: 14px; border: 1px solid #393939; border-radius: 8px; color: #ccc; background: #1b1b1b; }
 .lobby-leave { width: auto; min-height: 42px; margin-top: 16px; }
 .voting-header { max-width: 720px; margin: 24px auto; }
+
+/* Match results */
+.results-content { width: min(100%, 720px); margin: 32px auto; }
+.results-content > h1 { margin: 12px 0; font-size: clamp(2.4rem, 6vw, 4rem); }
+.results-card { margin: 24px 0; }
+.results-card h2 { margin: 0 0 12px; }
+.results-leave { width: auto; }

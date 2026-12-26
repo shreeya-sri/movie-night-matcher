@@ -56,9 +56,7 @@ function broadcastRoom(code) {
     }
   }
 
-  const matches = room.members.size >= 2
-    ? room.movies.filter((movie) => voteCounts[movie.id]?.like === room.members.size).map((movie) => movie.id)
-    : [];
+  const matches = room.matchId != null ? [room.matchId] : [];
 
   for (const memberId of room.members) {
     io.to(memberId).emit("room:update", {
@@ -124,6 +122,7 @@ io.on("connection", (socket) => {
       members: new Set([socket.id]),
       hostId: socket.id,
       phase: "lobby",
+      matchId: null,
       preferences,
       movies,
       votes: new Map(),
@@ -191,6 +190,12 @@ io.on("connection", (socket) => {
     const votes = room.votes.get(socket.id) || new Map();
     votes.set(movieId, vote);
     room.votes.set(socket.id, votes);
+    const unanimous = vote === "like" && room.members.size >= 2
+      && [...room.members].every((id) => room.votes.get(id)?.get(movieId) === "like");
+    if (unanimous) {
+      room.matchId = Number(movieId);
+      room.phase = "results";
+    }
     callback({ success: true });
     broadcastRoom(code);
   });

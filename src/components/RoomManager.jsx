@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { socket } from "../services/socket";
 import RoomLobby from "./RoomLobby";
 import RoomPlay from "./RoomPlay";
+import RoomResults from "./RoomResults";
 import roomOptions from "../../shared/room-options.json";
 
 function inviteCodeFromUrl() {
@@ -20,9 +21,12 @@ function clearInviteFromUrl() {
 function showRoomPage(phase, code) {
   const url = new URL(window.location.href);
   url.searchParams.delete("room");
-  url.hash = "rooms/" + (phase === "voting" ? "vote" : "lobby") + "/" + code;
-  if (window.location.href !== url.toString()) window.history.replaceState(window.history.state, "", url);
-  window.scrollTo(0, 0);
+  const page = phase === "results" ? "results" : phase === "voting" ? "vote" : "lobby";
+  url.hash = "rooms/" + page + "/" + code;
+  if (window.location.href !== url.toString()) {
+    window.history.replaceState(window.history.state, "", url);
+    window.scrollTo(0, 0);
+  }
 }
 
 function RoomManager() {
@@ -109,6 +113,9 @@ function RoomManager() {
 
   if (room?.phase === "lobby") {
     return <RoomLobby room={room} onStart={startVoting} onLeave={leaveRoom} loading={loading} message={message} />;
+  }
+  if (room?.phase === "results") {
+    return <RoomResults room={room} onLeave={leaveRoom} />;
   }
   if (room?.phase === "voting") {
     return <RoomPlay room={room} onLeave={leaveRoom} />;
