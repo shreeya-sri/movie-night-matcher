@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import { socket } from "../services/socket";
 import RoomVoting from "./RoomVoting";
+import RoomInvite from "./RoomInvite";
 import roomOptions from "../../shared/room-options.json";
 
+function inviteCodeFromUrl() {
+  const code = new URLSearchParams(window.location.search).get("room")?.toUpperCase() || "";
+  return /^[A-F0-9]{8}$/.test(code) ? code : "";
+}
+
+function clearInviteFromUrl() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("room")) return;
+  url.searchParams.delete("room");
+  window.history.replaceState(window.history.state, "", url);
+}
+
 function RoomManager() {
-  const [mode, setMode] = useState("menu");
-  const [code, setCode] = useState("");
+  const [mode, setMode] = useState(() => inviteCodeFromUrl() ? "join" : "menu");
+  const [code, setCode] = useState(inviteCodeFromUrl);
   const [mood, setMood] = useState("any");
   const [language, setLanguage] = useState("any");
   const [room, setRoom] = useState(null);
@@ -92,6 +105,7 @@ function RoomManager() {
           return;
         }
 
+        clearInviteFromUrl();
         setRoom({
           code: response.code,
           memberCount: 1,
@@ -101,6 +115,7 @@ function RoomManager() {
   }
 
   function leaveRoom() {
+    clearInviteFromUrl();
     socket.emit("room:leave");
     setRoom(null);
     setMode("menu");
@@ -160,6 +175,8 @@ function RoomManager() {
                 {" · "}Original language: {roomOptions.languages.find((item) => item.id === room.preferences.language)?.label || "Any language"}
               </p>
             )}
+
+            <RoomInvite code={room.code} />
 
             <button
               className="room-secondary"
@@ -248,6 +265,8 @@ function RoomManager() {
                     className="room-secondary"
                     type="button"
                     onClick={() => {
+                      clearInviteFromUrl();
+                      setCode("");
                       setMode("menu");
                       setMessage("");
                     }}
