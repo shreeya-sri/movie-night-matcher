@@ -3,6 +3,7 @@ import { socket } from "../services/socket";
 import RoomLobby from "./RoomLobby";
 import RoomPlay from "./RoomPlay";
 import RoomResults from "./RoomResults";
+import { readRoomSession, saveRoomSession } from "../services/roomSession";
 import roomOptions from "../../shared/room-options.json";
 
 function inviteCodeFromUrl() {
@@ -21,7 +22,7 @@ function clearInviteFromUrl() {
 function showRoomPage(phase, code) {
   const url = new URL(window.location.href);
   url.searchParams.delete("room");
-  const page = phase === "results" ? "results" : phase === "voting" ? "vote" : "lobby";
+  const page = ["results", "no-match"].includes(phase) ? "results" : phase === "voting" ? "vote" : "lobby";
   url.hash = "rooms/" + page + "/" + code;
   if (window.location.href !== url.toString()) {
     window.history.replaceState(window.history.state, "", url);
@@ -32,6 +33,7 @@ function showRoomPage(phase, code) {
 function RoomManager() {
   const [mode, setMode] = useState(() => inviteCodeFromUrl() ? "join" : "menu");
   const [code, setCode] = useState(inviteCodeFromUrl);
+  const [name, setName] = useState("");
   const [mood, setMood] = useState("any");
   const [language, setLanguage] = useState("any");
   const [room, setRoom] = useState(null);
@@ -40,13 +42,27 @@ function RoomManager() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    function handleConnect() { setConnected(true); setMessage(""); }
+    function handleConnect() {
+      setConnected(true);
+      const session = readRoomSession();
+      if (!session?.code || !session?.memberId) { setMessage(""); return; }
+      setMessage("Restoring your room...");
+      socket.timeout(5000).emit("room:resume", session, (err, response) => {
+        if (err) { setMessage("Could not restore the room yet. Reconnect to try again."); return; }
+        if (!response?.success) {
+          saveRoomSession(null);
+          setMode("join");
+          setCode(session.code);
+          setMessage(response?.error || "Your previous room session has ended.");
+        } else setMessage("");
+      });
+    }
     function handleDisconnect() {
       setConnected(false);
       setRoom(null);
       setMode("menu");
       setLoading(false);
-      setMessage("Disconnected from the room server. Join again when connected.");
+      setMessage("Disconnected. Reconnecting to your room...");
     }
     function handleUpdate(data) {
       setRoom(data);
@@ -71,8 +87,9 @@ function RoomManager() {
     event.preventDefault();
     setLoading(true);
     setMessage("");
-    socket.timeout(15000).emit("room:create", { mood, language }, (err, response) => {
+    socket.timeout(15000).emit("room:create", { mood, language, name }, (err, response) => {
       setLoading(false);
+      if (response?.success) saveRoomSession({ code: response.code, memberId: response.memberId });
       if (err || !response?.success) setMessage(response?.error || "Could not create room.");
     });
   }
@@ -83,8 +100,9 @@ function RoomManager() {
     if (!roomCode) return;
     setLoading(true);
     setMessage("");
-    socket.timeout(5000).emit("room:join", roomCode, (err, response) => {
+    socket.timeout(5000).emit("room:join", { code: roomCode, name }, (err, response) => {
       setLoading(false);
+      if (response?.success) saveRoomSession({ code: response.code, memberId: response.memberId });
       if (err || !response?.success) setMessage(response?.error || "Could not join room.");
     });
   }
@@ -98,7 +116,17 @@ function RoomManager() {
     });
   }
 
+  function playAgain() {
+    setLoading(true);
+    setMessage("");
+    socket.timeout(15000).emit("room:again", (err, response) => {
+      setLoading(false);
+      if (err || !response?.success) setMessage(response?.error || "Could not start another round.");
+    });
+  }
+
   function leaveRoom() {
+    saveRoomSession(null);
     socket.emit("room:leave");
     const url = new URL(window.location.href);
     url.searchParams.delete("room");
@@ -114,8 +142,8 @@ function RoomManager() {
   if (room?.phase === "lobby") {
     return <RoomLobby room={room} onStart={startVoting} onLeave={leaveRoom} loading={loading} message={message} />;
   }
-  if (room?.phase === "results") {
-    return <RoomResults room={room} onLeave={leaveRoom} />;
+  if (["results", "no-match"].includes(room?.phase)) {
+    return <RoomResults room={room} onLeave={leaveRoom} onAgain={playAgain} loading={loading} message={message} />;
   }
   if (room?.phase === "voting") {
     return <RoomPlay room={room} onLeave={leaveRoom} />;
@@ -147,6 +175,9 @@ function RoomManager() {
           ) : mode === "create" ? (
             <form className="room-preferences" onSubmit={handleCreate}>
               <h2>Room preferences</h2>
+              <label>Your name
+                <input value={name} onChange={(event) => setName(event.target.value)} maxLength={24} required placeholder="Your name" />
+              </label>
               <label>Mood
                 <select value={mood} onChange={(event) => setMood(event.target.value)}>
                   {roomOptions.moods.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -163,6 +194,8 @@ function RoomManager() {
             </form>
           ) : (
             <form onSubmit={handleJoin}>
+              <input className="room-code-input" placeholder="Your name" aria-label="Your name" value={name}
+                onChange={(event) => setName(event.target.value)} maxLength={24} required />
               <input className="room-code-input" placeholder="Enter room code" aria-label="Room code" value={code}
                 onChange={(event) => setCode(event.target.value.toUpperCase())} required />
               <button className="room-primary" type="submit" disabled={!connected || loading}>{loading ? "Joining..." : "Join Room"}</button>

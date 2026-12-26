@@ -12,6 +12,12 @@ function RoomLobby({ room, onStart, onLeave, loading, message }) {
         <p className="room-description">Invite everyone first. The host starts voting when the group is ready.</p>
         <div className="room-code-display">{room.code}</div>
         <p className="room-description" role="status">Members connected: {room.memberCount}</p>
+        <ul className="member-list" aria-label="Room members">
+          {(room.members || []).map((member, index) => (
+            <li key={index}>{member.name}{member.isHost ? " - Host" : ""}{member.isYou ? " - You" : ""}
+              {!member.online ? " - Reconnecting" : ""}</li>
+          ))}
+        </ul>
         <p className="room-description">{mood} · {language}</p>
         <RoomInvite code={room.code} />
         {room.isHost ? (

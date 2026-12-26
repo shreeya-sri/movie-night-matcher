@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { socket } from "../services/socket";
+import MovieDetails from "./MovieDetails";
 
 function RoomVoting({ room }) {
   const [busy, setBusy] = useState(false);
@@ -37,6 +38,7 @@ function RoomVoting({ room }) {
             <h3>{movie.title}</h3>
             <p>{movie.release_date?.slice(0, 4) || "Unknown year"}</p>
             <p>{counts ? counts.like + counts.pass : 0} group votes on this movie</p>
+            <MovieDetails id={movie.id} />
             <div className="vote-actions">
               <button className="vote-like" disabled={busy} onClick={() => castVote("like")}>Like</button>
               <button className="vote-pass" disabled={busy} onClick={() => castVote("pass")}>Pass</button>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMovies, getGenres } from "./services/tmdb";
 import RoomManager from "./components/RoomManager";
+import MovieDetails from "./components/MovieDetails";
 import "./App.css";
 
 function isRoomPage() {
@@ -266,6 +267,7 @@ function App() {
                       {movie.release_date?.slice(0, 4) ||
                         "Unknown year"}
                     </p>
+                    <MovieDetails id={movie.id} />
                   </div>
                 </article>
               ))}
