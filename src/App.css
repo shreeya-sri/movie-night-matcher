@@ -497,3 +497,24 @@ footer {
   .vote-card { flex-direction: column; }
   .vote-card img, .vote-poster-placeholder { width: 100%; max-height: 360px; }
 }
+
+/* Streaming availability for group matches */
+.match-streaming { margin: 32px auto; text-align: left; }
+.match-streaming > h2, .match-streaming > .room-description, .streaming-credit { text-align: center; }
+.region-select { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 20px 0; color: #ddd; }
+.region-select select { max-width: 70%; padding: 10px 14px; background: #1c1c1c; color: white; border: 1px solid #444; border-radius: 8px; }
+.availability-card { padding: 20px; margin: 14px 0; background: #1a1a1a; border: 1px solid #383838; border-radius: 12px; }
+.availability-card h3, .provider-group h4 { margin: 0 0 10px; }
+.provider-group { margin: 16px 0; }
+.provider-group h4, .streaming-credit { color: #aaa; font-size: 0.9rem; }
+.provider-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.provider-chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px; border-radius: 8px; background: #292929; }
+.provider-chip img { width: 30px; height: 30px; border-radius: 5px; }
+.availability-link, .streaming-credit a { color: #ff747a; text-decoration: underline; }
+
+/* Room preferences */
+.room-preferences { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.room-preferences h2 { margin: 0; text-align: center; }
+.room-preferences label { display: flex; flex-direction: column; gap: 7px; color: #ddd; font-weight: 600; }
+.room-preferences select { width: 100%; padding: 12px 16px; border: 1px solid #444; border-radius: 8px; background: #1c1c1c; color: white; font: inherit; }
+.room-preferences .room-description { margin: 0; text-align: center; font-weight: 400; }

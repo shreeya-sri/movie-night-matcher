@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { socket } from "../services/socket";
+import MatchStreaming from "./MatchStreaming";
 
 function RoomVoting({ room }) {
   const [busy, setBusy] = useState(false);
@@ -34,6 +35,7 @@ function RoomVoting({ room }) {
           <strong>Group match!</strong> {matches.map((item) => item.title).join(", ")}
         </div>
       )}
+      {matches.length > 0 && <MatchStreaming movies={matches} />}
       {movie ? (
         <article className="vote-card" key={movie.id}>
           {movie.poster_path ? (

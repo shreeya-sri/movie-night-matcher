@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { socket } from "../services/socket";
 import RoomVoting from "./RoomVoting";
+import roomOptions from "../../shared/room-options.json";
 
 function RoomManager() {
   const [mode, setMode] = useState("menu");
   const [code, setCode] = useState("");
+  const [mood, setMood] = useState("any");
+  const [language, setLanguage] = useState("any");
   const [room, setRoom] = useState(null);
   const [message, setMessage] = useState("");
   const [connected, setConnected] = useState(false);
@@ -48,11 +51,12 @@ function RoomManager() {
     };
   }, []);
 
-  function handleCreate() {
+  function handleCreate(event) {
+    event.preventDefault();
     setLoading(true);
     setMessage("");
 
-    socket.timeout(15000).emit("room:create", (err, response) => {
+    socket.timeout(15000).emit("room:create", { mood, language }, (err, response) => {
       setLoading(false);
 
       if (err || !response?.success) {
@@ -150,6 +154,13 @@ function RoomManager() {
               Members connected: {room.memberCount}
             </p>
 
+            {room.preferences && (
+              <p className="room-description">
+                Mood: {roomOptions.moods.find((item) => item.id === room.preferences.mood)?.label || "Any mood"}
+                {" · "}Original language: {roomOptions.languages.find((item) => item.id === room.preferences.language)?.label || "Any language"}
+              </p>
+            )}
+
             <button
               className="room-secondary"
               onClick={leaveRoom}
@@ -170,7 +181,10 @@ function RoomManager() {
                 <>
                   <button
                     className="room-primary"
-                    onClick={handleCreate}
+                    onClick={() => {
+                      setMode("create");
+                      setMessage("");
+                    }}
                     disabled={!connected || loading}
                   >
                     {loading ? "Creating..." : "Create New Room"}
@@ -186,6 +200,29 @@ function RoomManager() {
                     Join Existing Room
                   </button>
                 </>
+              ) : mode === "create" ? (
+                <form className="room-preferences" onSubmit={handleCreate}>
+                  <h2>Room preferences</h2>
+                  <label>
+                    Mood
+                    <select value={mood} onChange={(event) => setMood(event.target.value)}>
+                      {roomOptions.moods.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    Original movie language
+                    <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+                      {roomOptions.languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                    </select>
+                  </label>
+                  <p className="room-description">These filters apply to everyone in the room.</p>
+                  <button className="room-primary" type="submit" disabled={!connected || loading}>
+                    {loading ? "Creating..." : "Create Room"}
+                  </button>
+                  <button className="room-secondary" type="button" onClick={() => setMode("menu")} disabled={loading}>
+                    Back
+                  </button>
+                </form>
               ) : (
                 <form onSubmit={handleJoin}>
                   <input

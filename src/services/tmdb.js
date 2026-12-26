@@ -49,3 +49,12 @@ export async function getGenres(signal) {
 
   return data.genres;
 }
+export async function getWatchRegions(signal) {
+  const data = await fetchTMDB("/watch/providers/regions?language=en-US", signal);
+  return data.results;
+}
+
+export async function getWatchProviders(movieId, signal) {
+  const data = await fetchTMDB("/movie/" + movieId + "/watch/providers", signal);
+  return data.results;
+}

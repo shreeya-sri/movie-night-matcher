@@ -1,0 +1,108 @@
+{
+  "moods": [
+    {
+      "id": "any",
+      "label": "Any mood"
+    },
+    {
+      "id": "feel-good",
+      "label": "Feel-good",
+      "genres": "35|10751"
+    },
+    {
+      "id": "suspenseful",
+      "label": "Suspenseful",
+      "genres": "53|9648"
+    },
+    {
+      "id": "romantic",
+      "label": "Romantic",
+      "genres": "10749"
+    },
+    {
+      "id": "adventurous",
+      "label": "Adventurous",
+      "genres": "12|28"
+    },
+    {
+      "id": "sci-fi-fantasy",
+      "label": "Sci-fi & fantasy",
+      "genres": "878|14"
+    },
+    {
+      "id": "emotional",
+      "label": "Emotional",
+      "genres": "18"
+    }
+  ],
+  "languages": [
+    {
+      "id": "any",
+      "label": "Any language"
+    },
+    {
+      "id": "en",
+      "label": "English"
+    },
+    {
+      "id": "hi",
+      "label": "Hindi"
+    },
+    {
+      "id": "es",
+      "label": "Spanish"
+    },
+    {
+      "id": "fr",
+      "label": "French"
+    },
+    {
+      "id": "ko",
+      "label": "Korean"
+    },
+    {
+      "id": "ja",
+      "label": "Japanese"
+    },
+    {
+      "id": "ta",
+      "label": "Tamil"
+    },
+    {
+      "id": "te",
+      "label": "Telugu"
+    },
+    {
+      "id": "ml",
+      "label": "Malayalam"
+    },
+    {
+      "id": "kn",
+      "label": "Kannada"
+    },
+    {
+      "id": "bn",
+      "label": "Bengali"
+    },
+    {
+      "id": "de",
+      "label": "German"
+    },
+    {
+      "id": "it",
+      "label": "Italian"
+    },
+    {
+      "id": "pt",
+      "label": "Portuguese"
+    },
+    {
+      "id": "zh",
+      "label": "Chinese"
+    },
+    {
+      "id": "ar",
+      "label": "Arabic"
+    }
+  ]
+}

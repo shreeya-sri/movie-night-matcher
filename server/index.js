@@ -3,6 +3,7 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const { randomUUID } = require("crypto");
+const roomOptions = require("../shared/room-options.json");
 
 const app = express();
 const server = http.createServer(app);
@@ -14,9 +15,24 @@ app.get("/health", (req, res) => {
   res.json({ status: "Server running" });
 });
 
-async function loadVotingMovies() {
-  const response = await fetch("https://api.themoviedb.org/3/movie/popular?language=en-US", {
-    headers: { Authorization: `Bearer ${process.env.TMDB_TOKEN}`, accept: "application/json" },
+function getRoomPreferences(input = {}) {
+  const mood = roomOptions.moods.find((item) => item.id === (input?.mood || "any"));
+  const language = roomOptions.languages.find((item) => item.id === (input?.language || "any"));
+  return mood && language ? { mood: mood.id, language: language.id } : null;
+}
+
+async function loadVotingMovies(preferences) {
+  const mood = roomOptions.moods.find((item) => item.id === preferences.mood);
+  const params = new URLSearchParams({ language: "en-US" });
+  let endpoint = "/movie/popular";
+  if (mood.genres || preferences.language !== "any") {
+    endpoint = "/discover/movie";
+    params.set("sort_by", "popularity.desc");
+    if (mood.genres) params.set("with_genres", mood.genres);
+    if (preferences.language !== "any") params.set("with_original_language", preferences.language);
+  }
+  const response = await fetch("https://api.themoviedb.org/3" + endpoint + "?" + params, {
+    headers: { Authorization: "Bearer " + process.env.TMDB_TOKEN, accept: "application/json" },
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error("Could not load the movie list.");
@@ -24,7 +40,7 @@ async function loadVotingMovies() {
   const movies = data.results?.map(({ id, title, poster_path, vote_average, release_date }) => ({
     id, title, poster_path, vote_average, release_date,
   }));
-  if (!movies?.length) throw new Error("No movies are available right now.");
+  if (!movies?.length) throw new Error("No movies are available for these preferences.");
   return movies;
 }
 
@@ -48,6 +64,7 @@ function broadcastRoom(code) {
     io.to(memberId).emit("room:update", {
       code,
       memberCount: room.members.size,
+      preferences: room.preferences,
       movies: room.movies,
       myVotes: Object.fromEntries(room.votes.get(memberId) || []),
       voteCounts,
@@ -78,10 +95,16 @@ function leaveCurrentRoom(socket) {
 }
 
 io.on("connection", (socket) => {
-  socket.on("room:create", async (callback) => {
+  socket.on("room:create", async (input, acknowledgement) => {
+    const callback = typeof input === "function" ? input : acknowledgement;
+    const preferences = getRoomPreferences(typeof input === "function" ? {} : input);
+    if (!preferences) {
+      callback({ success: false, error: "Please choose valid room preferences." });
+      return;
+    }
     let movies;
     try {
-      movies = await loadVotingMovies();
+      movies = await loadVotingMovies(preferences);
     } catch {
       callback({ success: false, error: "Could not load movies. Please try again." });
       return;
@@ -96,6 +119,7 @@ io.on("connection", (socket) => {
 
     rooms.set(code, {
       members: new Set([socket.id]),
+      preferences,
       movies,
       votes: new Map(),
     });
@@ -163,9 +187,13 @@ app.use("/api/tmdb", async (req, res) => {
     "/search/movie",
     "/discover/movie",
     "/genre/movie/list",
+    "/watch/providers/regions",
   ];
 
-  if (!routes.includes(req.path)) {
+  const parts = req.path.split("/");
+  const isMovieProviders = parts.length === 5 && parts[1] === "movie"
+    && /^[0-9]+$/.test(parts[2]) && parts[3] === "watch" && parts[4] === "providers";
+  if (!routes.includes(req.path) && !isMovieProviders) {
     return res.status(404).json({ error: "Not found" });
   }
 
