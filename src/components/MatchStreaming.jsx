@@ -1,13 +1,6 @@
 import { useEffect, useState } from "react";
 import { getWatchProviders, getWatchRegions } from "../services/tmdb";
-
-function preferredRegion() {
-  try {
-    return new Intl.Locale(navigator.language).region || "US";
-  } catch {
-    return "US";
-  }
-}
+import { detectCountry, readSavedCountry, saveCountry } from "../services/country";
 
 const categories = [
   ["flatrate", "Subscription"],
@@ -64,15 +57,19 @@ function MatchStreaming({ movies }) {
   const [regions, setRegions] = useState([]);
   const [region, setRegion] = useState("");
   const [error, setError] = useState("");
+  const [useAutomatic, setUseAutomatic] = useState(() => !readSavedCountry());
 
   useEffect(() => {
     const controller = new AbortController();
-    getWatchRegions(controller.signal)
-      .then((results) => {
+    const saved = readSavedCountry();
+    Promise.all([
+      getWatchRegions(controller.signal),
+      useAutomatic || !saved ? detectCountry() : Promise.resolve(saved),
+    ])
+      .then(([results, preferred]) => {
         if (controller.signal.aborted) return;
         const sorted = [...results].sort((a, b) => a.english_name.localeCompare(b.english_name));
         setRegions(sorted);
-        const preferred = preferredRegion();
         setRegion(sorted.find((item) => item.iso_3166_1 === preferred)?.iso_3166_1
           || sorted.find((item) => item.iso_3166_1 === "US")?.iso_3166_1
           || sorted[0]?.iso_3166_1 || "");
@@ -82,7 +79,19 @@ function MatchStreaming({ movies }) {
         if (!controller.signal.aborted) setError("Could not load streaming countries.");
       });
     return () => controller.abort();
-  }, []);
+  }, [useAutomatic]);
+
+  function selectCountry(country) {
+    saveCountry(country);
+    setUseAutomatic(false);
+    setRegion(country);
+  }
+
+  function resetCountry() {
+    saveCountry("");
+    setUseAutomatic(true);
+    setRegion("");
+  }
 
   return (
     <section className="match-streaming" aria-label="Streaming availability">
@@ -93,12 +102,18 @@ function MatchStreaming({ movies }) {
       {regions.length > 0 && (
         <label className="region-select">
           Country
-          <select value={region} onChange={(event) => setRegion(event.target.value)}>
+          <select value={region} onChange={(event) => selectCountry(event.target.value)}>
             {regions.map((item) => (
               <option key={item.iso_3166_1} value={item.iso_3166_1}>{item.english_name}</option>
             ))}
           </select>
         </label>
+      )}
+      {regions.length > 0 && (
+        <p className="country-note">
+          {useAutomatic ? "Country selected automatically when possible." : "Your country selection is saved on this device."}
+          {!useAutomatic && <button type="button" onClick={resetCountry}>Use automatic country</button>}
+        </p>
       )}
       {region && movies.map((movie) => <MovieAvailability key={movie.id} movie={movie} region={region} />)}
       <p className="streaming-credit">Streaming data provided by <a href="https://www.justwatch.com/" target="_blank" rel="noreferrer">JustWatch</a>.</p>

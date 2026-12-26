@@ -542,3 +542,6 @@ footer {
 .results-card { margin: 24px 0; }
 .results-card h2 { margin: 0 0 12px; }
 .results-leave { width: auto; }
+
+.country-note { text-align: center; color: #aaa; font-size: .9rem; }
+.country-note button { margin-left: 10px; padding: 4px; background: transparent; border: 0; color: #ff747a; text-decoration: underline; cursor: pointer; }
