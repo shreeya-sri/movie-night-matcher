@@ -1,5 +1,6 @@
 import MatchStreaming from "./MatchStreaming";
 import MovieDetails from "./MovieDetails";
+import WatchlistButton from "./WatchlistButton";
 
 function RoomResults({ room, onLeave, onAgain, loading, message }) {
   const match = room.movies.find((movie) => (room.matches || []).includes(movie.id));
@@ -20,6 +21,7 @@ function RoomResults({ room, onLeave, onAgain, loading, message }) {
               <h2>{match.title}</h2>
               <p>{match.release_date?.slice(0, 4) || "Unknown year"}</p>
               <p>Group match</p>
+              <WatchlistButton movie={match} />
               <MovieDetails id={match.id} />
             </div>
           </article>

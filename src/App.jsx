@@ -2,13 +2,21 @@ import { useEffect, useState } from "react";
 import { getMovies, getGenres } from "./services/tmdb";
 import RoomManager from "./components/RoomManager";
 import MovieDetails from "./components/MovieDetails";
+import WatchlistButton from "./components/WatchlistButton";
+import WatchlistPage from "./components/WatchlistPage";
+import { WatchlistContext, readWatchlist, writeWatchlist, isWatchlistStorageEvent } from "./services/watchlist";
 import "./App.css";
 
 function isRoomPage() {
   return window.location.hash === "#rooms" || window.location.hash.startsWith("#rooms/");
 }
 
-function App() {
+function currentPage() {
+  if (isRoomPage()) return "rooms";
+  return window.location.hash === "#watchlist" ? "watchlist" : "home";
+}
+
+function AppContent() {
   const [movies, setMovies] = useState([]);
   const [genres, setGenres] = useState([]);
   const [query, setQuery] = useState("");
@@ -18,15 +26,13 @@ function App() {
   const [error, setError] = useState("");
 
   const [page, setPage] = useState(
-    isRoomPage() ? "rooms" : "home"
+    currentPage()
   );
 
   // Switch between the homepage and room screen
   useEffect(() => {
     function handleHashChange() {
-      setPage(
-        isRoomPage() ? "rooms" : "home"
-      );
+      setPage(currentPage());
 
       if (isRoomPage() ||
           window.location.hash === "#home") {
@@ -117,6 +123,8 @@ function App() {
     }
   : undefined;
 
+  if (page === "watchlist") return <WatchlistPage />;
+
   // Dedicated room screen
   if (page === "rooms") {
     return (
@@ -136,6 +144,7 @@ function App() {
         <nav className="nav-links" aria-label="Main navigation">
           <a href="#explore">Explore</a>
           <a href="#how-it-works">How It Works</a>
+          <a href="#watchlist">Watchlist</a>
           <a href="#rooms" className="nav-button">
             Movie Rooms
           </a>
@@ -267,6 +276,7 @@ function App() {
                       {movie.release_date?.slice(0, 4) ||
                         "Unknown year"}
                     </p>
+                    <WatchlistButton movie={movie} />
                     <MovieDetails id={movie.id} />
                   </div>
                 </article>
@@ -286,6 +296,27 @@ function App() {
       </footer>
     </div>
   );
+}
+
+function App() {
+  const [saved, setSaved] = useState(readWatchlist);
+  useEffect(() => {
+    function handleStorage(event) {
+      if (isWatchlistStorageEvent(event)) setSaved(readWatchlist());
+    }
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
+  function toggle(movie) {
+    const next = saved.some((item) => item.id === movie.id)
+      ? saved.filter((item) => item.id !== movie.id)
+      : [...saved, { id: movie.id, title: movie.title, poster_path: movie.poster_path, release_date: movie.release_date }];
+    writeWatchlist(next);
+    setSaved(next);
+  }
+
+  return <WatchlistContext.Provider value={{ saved, toggle }}><AppContent /></WatchlistContext.Provider>;
 }
 
 export default App;
